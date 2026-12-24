@@ -3,9 +3,7 @@ name = "opentiger"
 version = "0.1.0"
 description = "End-to-End Generative Recommendation with RQ-VAE, TIGER, Trie Beam Search, and DPO"
 readme = "README.md"
-authors = [
-    { name = "Kkktenta", email = "juiklo@iCloud.com" }
-]
+authors = [{ name = "Kkktenta", email = "juiklo@iCloud.com" }]
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
@@ -20,3 +18,9 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
