@@ -121,7 +121,7 @@
 ### Day 6：实现并跑通 Baseline 2 —— `SASRec`
 **目标**：实现强序列推荐 Baseline `SASRec`，对齐论文合理量级。
 
-- [ ] 实现 `models/sasrec.py`：
+- [x] 实现 `models/sasrec.py`：
   - `Item Embedding` + `Learnable Positional Embedding (max_len=20)` + `LayerNorm` + `Dropout`；
   - 2 层 Causal Transformer Encoder（`d_model=64` 或 `128`, `n_heads=2` 或 `4`, `dropout=0.2~0.5`），注意严格加 **Causal Attention Mask** 与 **Padding Mask**；
   - 训练方式：建议使用 **Full-Softmax CrossEntropyLoss**（或与标准 BCE 对比），对每个非 padding 位置预测下一个商品（All-position supervision，避免只监督最后一位导致欠拟合）。

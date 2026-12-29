@@ -226,3 +226,4 @@ data/raw/
 data/processed/
 .vscode/
 checkpoints
+wandb

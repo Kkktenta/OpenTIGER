@@ -1,10 +1,23 @@
+"""通用序列推荐数据集定义（Stage 2 Baseline 共用）。
+
+统一采用「左填充（Left-Padding，PAD=0）」策略：
+- 任意长度序列的最后一个有效商品永远对齐在下标 -1；
+- 训练时采用全位置错位监督（All-Position Next-Item Supervision）；
+- 验证/测试时严格遵循 Leave-One-Out 历史拼接规则。
+"""
+
 from typing import Any
 
 import torch
 from torch.utils.data import Dataset
 
 
-def left_pad(seq, max_len, pad_id=0):
+def left_pad(seq: list[int], max_len: int, pad_id: int = 0) -> list[int]:
+    """对商品 ID 序列执行左填充或左侧截断，保证输出长度严格等于 max_len。
+
+    - 若长度 >= max_len：保留最近的 max_len 个商品（seq[-max_len:]）
+    - 若长度 < max_len：在左侧补 pad_id，使最后一个有效商品固定在下标 -1
+    """
     if len(seq) >= max_len:
         return seq[-max_len:]
     else:
@@ -12,6 +25,13 @@ def left_pad(seq, max_len, pad_id=0):
 
 
 class SeqTrainDataset(Dataset):
+    """序列推荐训练数据集（全位置错位 Next-Item 监督）。
+
+    对用户训练序列 seq（截断最近 max_len + 1 个商品）：
+    - input_ids  = left_pad(seq[:-1], max_len)
+    - target_ids = left_pad(seq[1:],  max_len)
+    训练时配合 CrossEntropyLoss(ignore_index=0) 自动跳过 PAD 位置。
+    """
     def __init__(
         self, train_sequences: dict[int, list[int]], max_len: int = 20
     ) -> None:
@@ -30,6 +50,11 @@ class SeqTrainDataset(Dataset):
 
 
 class SeqEvalDataset(Dataset):
+    """Leave-One-Out 验证 / 测试数据集。
+
+    - mode == "val" : 输入 train[uid]，预测目标 val[uid]
+    - mode == "test": 输入 train[uid] + [val[uid]]，预测目标 test[uid]
+    """
     def __init__(
         self,
         train_sequences: dict[int, list[int]],

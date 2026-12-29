@@ -1,0 +1,47 @@
+{
+  "config": {
+    "config": "configs/gru4rec.yaml",
+    "modelname": "gru4rec",
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "epochs": 50,
+    "patience": 10,
+    "ckpt_path": "checkpoints",
+    "filter_history": false,
+    "data_dir": "data/processed/beauty",
+    "max_len": 20,
+    "batch_size": 256,
+    "d_model": 64,
+    "dropout": 0.2,
+    "num_layers": 1,
+    "n_heads": 2,
+    "seed": 42,
+    "results_dir": "results",
+    "wandb_project": "OpenTIGER",
+    "no_wandb": false
+  },
+  "best_val_ndcg10": 0.04430114866556819,
+  "test_metrics": {
+    "all": {
+      "count": 22363,
+      "Recall@5": 0.039350713231677326,
+      "NDCG@5": 0.025505006870252128,
+      "Recall@10": 0.0623351070965434,
+      "NDCG@10": 0.03292492047062171
+    },
+    "cold": {
+      "count": 6197,
+      "Recall@5": 0.005647894142326932,
+      "NDCG@5": 0.003289972769805096,
+      "Recall@10": 0.010166209456188478,
+      "NDCG@10": 0.00473005348557773
+    },
+    "warm": {
+      "count": 16166,
+      "Recall@5": 0.052270196709142645,
+      "NDCG@5": 0.03402081574817313,
+      "Recall@10": 0.08233329209451937,
+      "NDCG@10": 0.0437330109510323
+    }
+  }
+}

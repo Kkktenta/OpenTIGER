@@ -1,3 +1,17 @@
+"""Amazon Reviews 2014 5-core 数据预处理脚本（Stage 1）。
+
+核心流程：
+1. 按时间戳排序构建用户交互序列（过滤长度 < 3 的异常用户）
+2. 构建连续整数 ID 映射（1..N，0 永久保留给 PAD）
+3. 严格 Leave-One-Out 切分：Train（前 T-2 条）/ Val（倒数第 2 条）/ Test（最后 1 条）
+4. 仅基于训练集统计商品频次（供冷启动 / 长尾分桶评测）
+5. 解析元数据并拼接商品语义文本（供 BGE 编码）
+6. 执行数据完整性断言校验
+
+Usage:
+    uv run python data/preprocess_amazon.py --input_path data/raw/beauty --output_path data/processed/beauty
+"""
+
 import argparse
 import ast
 import gzip
@@ -14,6 +28,18 @@ def build_id_maps(
     itemmap_output_path: Path,
     idmap_output_path: Path,
 ) -> tuple[dict[str, int], dict[str, int], dict[int, str]]:
+    """构建并保存用户与商品的连续整数 ID 映射表（均从 1 开始编号，0 留给 PAD）。
+
+    Args:
+        raw_user_sequences: 原始字符串 ID 的用户交互序列 {reviewerID: [asin, ...]}
+        usermap_output_path: user2id.json 输出路径
+        itemmap_output_path: item2id.json 输出路径
+        idmap_output_path: id2item.json 输出路径
+
+    Returns:
+        (user2id, item2id, id2item) 三个映射字典
+    """
+    # 排序保证跨平台 / 多次运行生成完全一致的确定性 ID 映射
     user_id_map = sorted(raw_user_sequences.keys())
     item_id_map = sorted({asin for seq in raw_user_sequences.values() for asin in seq})
     user2id = {u: idx for idx, u in enumerate(user_id_map, start=1)}
@@ -33,12 +59,21 @@ def encode_sequences(
     user2id: dict[str, int],
     item2id: dict[str, int],
 ) -> dict[int, list[int]]:
+    """将原始字符串 ID 交互序列批量转换为整数 ID 序列。"""
     return {
         user2id[u]: [item2id[i] for i in seq] for u, seq in raw_user_sequences.items()
     }
 
 
 def sort_reviews(input_path: Path) -> dict[str, list[str]]:
+    """读取 5-core 交互日志，按时间戳升序构造每个用户的完整行为序列。
+
+    Args:
+        input_path: reviews_*_5.json.gz 压缩文件路径
+
+    Returns:
+        {reviewerID: [asin_1, asin_2, ..., asin_T]}（过滤长度 < 3 的用户）
+    """
     user_events: dict[str, list[tuple[int, str]]] = defaultdict(list)
     with gzip.open(input_path, "rt", encoding="utf-8") as f:
         for line in f:
@@ -60,6 +95,12 @@ def sort_reviews(input_path: Path) -> dict[str, list[str]]:
 def leave_one_out_split(
     user_sequences: dict[int, list[int]],
 ) -> tuple[dict[int, list[int]], dict[int, int], dict[int, int]]:
+    """执行严格的 Leave-One-Out 时序切分（对齐 SASRec / TIGER 论文规范）。
+
+    - Train: seq[:-2]（前 T-2 条用于训练）
+    - Val:   seq[-2]（倒数第 2 条用于调参与 Early Stopping）
+    - Test:  seq[-1]（最后 1 条仅用于最终测试，严禁训练期泄露）
+    """
     train_sequences: dict[int, list[int]] = {}
     eval_sequences: dict[int, int] = {}
     test_sequences: dict[int, int] = {}
@@ -77,6 +118,10 @@ def leave_one_out_split(
 def count_frequencies(
     train_sequences: dict[int, list[int]], num_items: int, output_path: Path
 ) -> dict[int, int]:
+    """仅基于训练集统计每个商品的出现频次，用于冷启动 / 长尾子集评测。
+
+    注意：预先对 1..num_items 全部初始化为 0，确保只在 Val/Test 出现的纯冷启动商品（freq=0）也在字典中。
+    """
     item_freq: dict[int, int] = {item_id: 0 for item_id in range(1, num_items + 1)}
     for seq in train_sequences.values():
         for item_id in seq:
@@ -92,12 +137,23 @@ def build_item_meta(
     output_path: Path,
     max_desc_words: int = 200,
 ) -> dict[int, dict[str, str]]:
+    """解析 2014 版 Amazon 元数据并拼接全库活跃商品的语义文本（供 BGE 编码）。
+
+    Args:
+        meta_path: meta_*.json.gz 文件路径（单引号 Python dict 行格式）
+        item2id: 活跃商品映射表 {asin: item_id}
+        output_path: item_meta.json 输出路径
+        max_desc_words: 商品描述最大保留词数，避免挤占 BGE 长度上限
+    """
+
     def clean_str(value: str, default="Unknown") -> str:
+        """去除首尾空白并将内部多余空白/换行压为单空格，缺失时返回默认值。"""
         if isinstance(value, str) and value.strip():
             return " ".join(value.split())
         return default
 
     def format_categories(categories: list[str]) -> str:
+        """将二维类目路径列表展平、保序去重并以 '>' 拼接。"""
         if not categories:
             return "Unknown"
         flat: list[str] = []
@@ -113,6 +169,7 @@ def build_item_meta(
 
     active_item = set(item2id.keys())
     item_meta: dict[int, dict[str, str]] = {}
+    # 先用正则快速提取 asin 粗筛掉 95% 的非 5-core 商品，再对命中行用 ast.literal_eval 精确解析
     ASIN_PATTERN = re.compile(r"""['"]asin['"]\s*:\s*['"]([^'"]+)['"]""")
     with gzip.open(meta_path, "rt", encoding="utf-8") as f:
         for line in f:
@@ -161,6 +218,7 @@ def sanity_check(
     test_sequence: dict[int, int],
     item_meta: dict[int, dict[str, str]],
 ):
+    """校验交互数据与元数据的完整性：无缺失商品、不含 PAD(0)、编号严格连续覆盖 1..N。"""
     interaction_item_ids: set[int] = set()
     for seq in train_sequence.values():
         interaction_item_ids.update(seq)

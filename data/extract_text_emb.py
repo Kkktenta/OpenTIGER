@@ -1,3 +1,14 @@
+"""离线抽取全库商品的 BGE 文本语义向量（Stage 1）。
+
+输出 `item_text_emb.npy`：
+- Shape: [N_items + 1, 768]，dtype: float32
+- 第 0 行永久为全 0 向量（对应 PAD=0）
+- 第 i 行（i = 1..N_items）对应 item_id == i 的 L2 归一化 BGE 语义向量
+
+Usage:
+    uv run python data/extract_text_emb.py --meta_path data/processed/beauty/item_meta.json
+"""
+
 import argparse
 import json
 
@@ -7,6 +18,7 @@ from sentence_transformers import SentenceTransformer
 
 
 def load_item_texts(meta_path):
+    """严格按 item_id = 1..N_items 的升序加载全库商品拼接文本，保证行下标与 item_id 精准对齐。"""
     with open(meta_path, "r", encoding="utf-8") as f:
         item_meta = json.load(f)
         num_items = len(item_meta)
@@ -15,6 +27,18 @@ def load_item_texts(meta_path):
 
 
 def encode_texts(texts, model_name, output_path, batch_size=128, max_seq_length=256):
+    """使用冻结的 SentenceTransformer（默认 BAAI/bge-base-en-v1.5）批量编码并保存向量矩阵。
+
+    Args:
+        texts: 按 item_id=1..N 排列的商品文本列表
+        model_name: HuggingFace 模型名称
+        output_path: 输出 .npy 文件路径
+        batch_size: 推理批大小
+        max_seq_length: 单条文本最大 token 截断长度
+
+    Returns:
+        np.ndarray: 含第 0 行 PAD 零向量的完整矩阵 [N_items + 1, 768] (float32)
+    """
     if torch.cuda.is_available():
         device = "cuda"
     elif torch.backends.mps.is_available():
@@ -36,6 +60,7 @@ def encode_texts(texts, model_name, output_path, batch_size=128, max_seq_length=
         convert_to_numpy=True,
     )
 
+    # 第 0 行留作 PAD 全 0 向量，第 1..N 行填入 L2 归一化后的商品语义向量
     full_embeddings = np.zeros((len(texts) + 1, embeddings.shape[1]), dtype=np.float32)
     full_embeddings[1:] = embeddings
     np.save(output_path, full_embeddings)
@@ -43,6 +68,7 @@ def encode_texts(texts, model_name, output_path, batch_size=128, max_seq_length=
 
 
 def sanity_check(full_embeddings, meta_path):
+    """数值完整性断言（shape / NaN / Inf / PAD=0 / L2 模长=1）+ 随机 5 个商品的 Top-5 语义近邻人工抽查。"""
     with open(meta_path, "r", encoding="utf-8") as f:
         item_meta = json.load(f)
         num_items = len(item_meta)

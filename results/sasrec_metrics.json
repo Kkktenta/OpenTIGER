@@ -1,0 +1,47 @@
+{
+  "config": {
+    "config": "configs/sasrec.yaml",
+    "modelname": "sasrec",
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "epochs": 50,
+    "patience": 10,
+    "ckpt_path": "checkpoints",
+    "filter_history": false,
+    "data_dir": "data/processed/beauty",
+    "max_len": 20,
+    "batch_size": 256,
+    "d_model": 64,
+    "dropout": 0.2,
+    "num_layers": 2,
+    "n_heads": 2,
+    "seed": 42,
+    "results_dir": "results",
+    "wandb_project": "OpenTIGER",
+    "no_wandb": false
+  },
+  "best_val_ndcg10": 0.05090873001985144,
+  "test_metrics": {
+    "all": {
+      "count": 22363,
+      "Recall@5": 0.054017797254393415,
+      "NDCG@5": 0.03223870381772054,
+      "Recall@10": 0.081608013236149,
+      "NDCG@10": 0.04107664204642943
+    },
+    "cold": {
+      "count": 6197,
+      "Recall@5": 0.012748103921252219,
+      "NDCG@5": 0.007771113464724507,
+      "Recall@10": 0.02000968210424399,
+      "NDCG@10": 0.010065479073224502
+    },
+    "warm": {
+      "count": 16166,
+      "Recall@5": 0.06983793146109118,
+      "NDCG@5": 0.04161799723708945,
+      "Recall@10": 0.1052208338488185,
+      "NDCG@10": 0.05296431846267039
+    }
+  }
+}
