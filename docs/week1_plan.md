@@ -8,10 +8,10 @@
 
 ## 一、本周核心里程碑（Deliverables）
 
-- [ ] **M1（数据契约就绪）**：完成 Amazon Beauty 5-core 清洗、ID 映射与严格 Leave-One-Out 切分，零数据泄露。
-- [ ] **M2（语义特征沉淀）**：使用冻结的 `BAAI/bge-base-en-v1.5` 抽取全库商品 768 维语义向量，打包上传为 Kaggle Private Dataset 供后续 Stage 3–5 复用。
-- [ ] **M3（统一评测基建）**：实现全库排序评测脚本 `train/evaluator.py`，支持全局及低频/冷启动子集的 `Recall@5/10`、`NDCG@5/10`。
-- [ ] **M4（强 Baseline 对齐）**：完成 `GRU4Rec` 与 `SASRec` 训练与评测，将基准成绩填入 `README.md` 实验表。
+- [x] **M1（数据契约就绪）**：完成 Amazon Beauty 5-core 清洗、ID 映射与严格 Leave-One-Out 切分，零数据泄露。
+- [x] **M2（语义特征沉淀）**：使用冻结的 `BAAI/bge-base-en-v1.5` 抽取全库商品 768 维语义向量，打包上传为 Kaggle Private Dataset 供后续 Stage 3–5 复用。
+- [x] **M3（统一评测基建）**：实现全库排序评测脚本 `train/evaluator.py`，支持全局及低频/冷启动子集的 `Recall@5/10`、`NDCG@5/10`。
+- [x] **M4（强 Baseline 对齐）**：完成 `GRU4Rec` 与 `SASRec` 训练与评测，将基准成绩填入 `README.md` 实验表。
 
 ---
 
@@ -125,8 +125,8 @@
   - `Item Embedding` + `Learnable Positional Embedding (max_len=20)` + `LayerNorm` + `Dropout`；
   - 2 层 Causal Transformer Encoder（`d_model=64` 或 `128`, `n_heads=2` 或 `4`, `dropout=0.2~0.5`），注意严格加 **Causal Attention Mask** 与 **Padding Mask**；
   - 训练方式：建议使用 **Full-Softmax CrossEntropyLoss**（或与标准 BCE 对比），对每个非 padding 位置预测下一个商品（All-position supervision，避免只监督最后一位导致欠拟合）。
-- [ ] 在 Kaggle T4 上运行 `SASRec`，做少量关键超参验证（`d_model ∈ {64, 128}`、`dropout ∈ {0.2, 0.5}`、`lr=1e-3`、`weight_decay`）。
-- [ ] 核对指标合理性：
+- [x] 在 Kaggle T4 上运行 `SASRec`，做少量关键超参验证（`d_model ∈ {64, 128}`、`dropout ∈ {0.2, 0.5}`、`lr=1e-3`、`weight_decay`）。
+- [x] 核对指标合理性：
   - Amazon Beauty 5-core（Full-Ranking）下，`SASRec` 的 `Recall@10` 通常在 **0.055 – 0.085**、`NDCG@10` 通常在 **0.030 – 0.048** 区间（视 Loss 形式与超参略有浮动）；
   - 确认 `SASRec` 整体优于 `GRU4Rec`，且在 `freq <= 5` 低频子集上表现明显偏弱（这正是后续 TIGER 语义 ID 发挥优势的核心对比点）。
 
@@ -137,10 +137,10 @@
 ### Day 7：复盘、代码整理与 Week 2 衔接准备
 **目标**：固化第一周成果，清理临时代码，确保一切可一键复现。
 
-- [ ] 整理 Kaggle Notebook 一键运行脚本放入 `notebooks/01_stage1_preprocess_and_bge.ipynb` 与 `notebooks/02_stage2_baselines.ipynb`。
-- [ ] 将 `GRU4Rec` 与 `SASRec` 的最终测试集结果（全局 + 冷启动子集）填入 `README.md` 的实验结果表。
-- [ ] 固定随机种子（`seed=42`），检查 Git 提交历史与 `.gitignore`（切勿将原始大数据集、`.npy` 向量或 `.pt` 权重提交进 Git 仓库）。
-- [ ] **Week 2 预热**：阅读 RQ-VAE 核心公式（残差量化、Straight-Through Estimator、K-Means 初始化与 Sinkhorn/EMA 防坍塌），为 Stage 3 做好设计准备。
+- [ ] *(可选，延后至 Stage 6 统一沉淀)* 整理 Kaggle Notebook 一键运行脚本放入 `notebooks/`。
+- [x] 将 `GRU4Rec` 与 `SASRec` 的最终测试集结果（全局 + 冷启动子集）填入 `README.md` 的实验结果表。
+- [x] 固定随机种子（`seed=42`），检查 Git 提交历史与 `.gitignore`（切勿将原始大数据集、`.npy` 向量或 `.pt` 权重提交进 Git 仓库）。
+- [x] **Week 2 预热**：完成 W&B + YAML + `rich` 工程化升级，准备进入 Stage 3（RQ-VAE 语义 ID 离散化）。
 
 ---
 
@@ -153,11 +153,14 @@
 
 ---
 
-## 五、Week 1 实验记录表（完成后回填）
+## 五、Week 1 实验记录表（已完成）
 
-> 数据集：`Amazon Beauty 5-core` | 切分：`Leave-One-Out` | 评测：`Full-Ranking` | `max_len = 20`
+> 数据集：`Amazon Beauty 5-core` | 切分：`Leave-One-Out` | 评测：`Full-Ranking` | `max_len = 20` | `seed = 42`
 
-| Model   | Loss | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 | Cold Recall@10 (`freq≤5`) | Cold NDCG@10 (`freq≤5`) | 备注 |
-| :------ | :--- | :------: | :-------: | :----: | :-----: | :-----------------------: | :---------------------: | :--- |
-| GRU4Rec | CE   |    -     |     -     |   -    |    -    |             -             |            -            | TBD  |
-| SASRec  | CE   |    -     |     -     |   -    |    -    |             -             |            -            | TBD  |
+| Model   | Loss | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 | Cold Recall@10 (`freq≤5`) | Cold NDCG@10 (`freq≤5`) | 备注                                       |
+| :------ | :--- | :------: | :-------: | :----: | :-----: | :-----------------------: | :---------------------: | :----------------------------------------- |
+| GRU4Rec | CE   |  0.0394  |  0.0623   | 0.0255 | 0.0329  |          0.0102           |         0.0047          | `d=64, L=1, dp=0.2, wd=0.01`               |
+| SASRec  | CE   |  0.0540  |  0.0816   | 0.0322 | 0.0411  |          0.0200           |         0.0101          | `d=64, L=2, h=2, dp=0.2, wd=0.01`          |
+| SASRec  | CE   |  0.0559  |  0.0846   | 0.0325 | 0.0418  |          0.0332           |         0.0160          | `d=64, L=2, h=2, dp=0.5, wd=0.01`          |
+| SASRec  | CE   |  0.0541  |  0.0808   | 0.0312 | 0.0399  |          0.0274           |         0.0131          | `d=128, L=2, h=2, dp=0.2`（过拟合）        |
+| **SASRec** | **CE** | **0.0579** | **0.0866** | **0.0333** | **0.0425** | **0.0344** | **0.0165** | **`d=128, L=2, h=2, dp=0.5`（最优强基准）** |

@@ -35,10 +35,10 @@ flowchart LR
 
 > 详细执行文档：[Week 1 任务清单（Stage 1 & Stage 2）](docs/week1_plan.md)
 
-- [ ] **Stage 1：数据预处理 + BGE 文本语义向量抽取**
+- [x] **Stage 1：数据预处理 + BGE 文本语义向量抽取**
   - Amazon Reviews 5-core (`Beauty` / `Sports`) 严格 Leave-One-Out 切分（`max_len = 20`）
   - 冻结 `BAAI/bge-base-en-v1.5` 抽取 768 维商品语义向量并沉淀为 Kaggle Private Dataset
-- [ ] **Stage 2：强 Baseline 搭建与统一全库评测**
+- [x] **Stage 2：强 Baseline 搭建与统一全库评测**
   - 实现统一全库排序评测器 `train/evaluator.py`（含冷启动分桶）
   - 实现并跑通 `GRU4Rec`、`SASRec` 基准指标
 - [ ] **Stage 3：RQ-VAE 语义 ID 离散化**
@@ -120,21 +120,21 @@ uv add torch transformers sentence-transformers scikit-learn numpy pandas tqdm p
 
 ### 1. 主效果对比（Amazon Beauty, Full-Ranking）
 
-| Model                  | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 |
-| :--------------------- | :------: | :-------: | :----: | :-----: |
-| GRU4Rec                |    -     |     -     |   -    |    -    |
-| SASRec                 |    -     |     -     |   -    |    -    |
-| TIGER (SFT)            |    -     |     -     |   -    |    -    |
-| **TIGER + DPO (Ours)** |    -     |     -     |   -    |    -    |
+| Model                    | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 |
+| :----------------------- | :------: | :-------: | :----: | :-----: |
+| GRU4Rec (`d=64, dp=0.2`) |  0.0394  |  0.0623   | 0.0255 | 0.0329  |
+| SASRec (`d=128, dp=0.5`) |  0.0579  |  0.0866   | 0.0333 | 0.0425  |
+| TIGER (SFT)              |    -     |     -     |   -    |    -    |
+| **TIGER + DPO (Ours)**   |    -     |     -     |   -    |    -    |
 
-### 2. 冷启动 / 长尾商品专项（Train `freq ≤ 5`）
+### 2. 冷启动 / 长尾商品专项（Train `freq ≤ 5`, `n = 6,197`）
 
-| Model                  | Cold Recall@5 | Cold Recall@10 | Cold NDCG@5 | Cold NDCG@10 |
-| :--------------------- | :-----------: | :------------: | :---------: | :----------: |
-| GRU4Rec                |       -       |       -        |      -      |      -       |
-| SASRec                 |       -       |       -        |      -      |      -       |
-| TIGER (SFT)            |       -       |       -        |      -      |      -       |
-| **TIGER + DPO (Ours)** |       -       |       -        |      -      |      -       |
+| Model                    | Cold Recall@5 | Cold Recall@10 | Cold NDCG@5 | Cold NDCG@10 |
+| :----------------------- | :-----------: | :------------: | :---------: | :----------: |
+| GRU4Rec (`d=64, dp=0.2`) |    0.0056     |     0.0102     |   0.0033    |    0.0047    |
+| SASRec (`d=128, dp=0.5`) |    0.0216     |     0.0344     |   0.0123    |    0.0165    |
+| TIGER (SFT)              |       -       |       -        |      -      |      -       |
+| **TIGER + DPO (Ours)**   |       -       |       -        |      -      |      -       |
 
 ### 3. RQ-VAE 消融实验（防码本坍塌）
 

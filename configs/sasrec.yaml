@@ -4,10 +4,10 @@ ckpt_path: checkpoints
 results_dir: results
 max_len: 20
 batch_size: 256
-d_model: 64
+d_model: 128
 num_layers: 2
 n_heads: 2
-dropout: 0.2
+dropout: 0.5
 lr: 0.001
 weight_decay: 0.01
 epochs: 50
