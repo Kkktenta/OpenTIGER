@@ -86,9 +86,9 @@ OpenTIGER/
 
 ## 数据集与评测规范（Datasets & Evaluation）
 
-| 数据集 | 交互规模（参考） | 切分方式 | 评测方式 | 核心指标 |
-| :--- | :--- | :--- | :--- | :--- |
-| **Amazon Beauty (5-core)** | ~22K Users / ~12K Items / ~198K Interactions | Leave-One-Out | Full-Ranking | Recall@5/10, NDCG@5/10 |
+| 数据集                                  | 交互规模（参考）                             | 切分方式      | 评测方式     | 核心指标               |
+| :-------------------------------------- | :------------------------------------------- | :------------ | :----------- | :--------------------- |
+| **Amazon Beauty (5-core)**              | ~22K Users / ~12K Items / ~198K Interactions | Leave-One-Out | Full-Ranking | Recall@5/10, NDCG@5/10 |
 | **Amazon Sports (5-core)** *(泛化验证)* | ~35K Users / ~18K Items / ~296K Interactions | Leave-One-Out | Full-Ranking | Recall@5/10, NDCG@5/10 |
 
 - **历史序列截断**：`max_len = 20`
@@ -120,38 +120,38 @@ uv add torch transformers sentence-transformers scikit-learn numpy pandas tqdm p
 
 ### 1. 主效果对比（Amazon Beauty, Full-Ranking）
 
-| Model | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 |
-| :--- | :---: | :---: | :---: | :---: |
-| GRU4Rec | - | - | - | - |
-| SASRec | - | - | - | - |
-| TIGER (SFT) | - | - | - | - |
-| **TIGER + DPO (Ours)** | - | - | - | - |
+| Model                  | Recall@5 | Recall@10 | NDCG@5 | NDCG@10 |
+| :--------------------- | :------: | :-------: | :----: | :-----: |
+| GRU4Rec                |    -     |     -     |   -    |    -    |
+| SASRec                 |    -     |     -     |   -    |    -    |
+| TIGER (SFT)            |    -     |     -     |   -    |    -    |
+| **TIGER + DPO (Ours)** |    -     |     -     |   -    |    -    |
 
 ### 2. 冷启动 / 长尾商品专项（Train `freq ≤ 5`）
 
-| Model | Cold Recall@5 | Cold Recall@10 | Cold NDCG@5 | Cold NDCG@10 |
-| :--- | :---: | :---: | :---: | :---: |
-| GRU4Rec | - | - | - | - |
-| SASRec | - | - | - | - |
-| TIGER (SFT) | - | - | - | - |
-| **TIGER + DPO (Ours)** | - | - | - | - |
+| Model                  | Cold Recall@5 | Cold Recall@10 | Cold NDCG@5 | Cold NDCG@10 |
+| :--------------------- | :-----------: | :------------: | :---------: | :----------: |
+| GRU4Rec                |       -       |       -        |      -      |      -       |
+| SASRec                 |       -       |       -        |      -      |      -       |
+| TIGER (SFT)            |       -       |       -        |      -      |      -       |
+| **TIGER + DPO (Ours)** |       -       |       -        |      -      |      -       |
 
 ### 3. RQ-VAE 消融实验（防码本坍塌）
 
-| Variant | Codebook Utilization (L1/L2/L3) | Collision Rate | TIGER Recall@10 | TIGER NDCG@10 |
-| :--- | :---: | :---: | :---: | :---: |
-| Vanilla RQ-VAE | - | - | - | - |
-| + K-Means Init | - | - | - | - |
-| **+ K-Means + EMA / Sinkhorn** | - | - | - | - |
+| Variant                        | Codebook Utilization (L1/L2/L3) | Collision Rate | TIGER Recall@10 | TIGER NDCG@10 |
+| :----------------------------- | :-----------------------------: | :------------: | :-------------: | :-----------: |
+| Vanilla RQ-VAE                 |                -                |       -        |        -        |       -       |
+| + K-Means Init                 |                -                |       -        |        -        |       -       |
+| **+ K-Means + EMA / Sinkhorn** |                -                |       -        |        -        |       -       |
 
 ### 4. 解码策略消融与耗时分析
 
-| Decoding Strategy | Beam Size | Valid Item Rate | Recall@10 | NDCG@10 | Latency (ms/query) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Unconstrained Beam Search | 20 | - | - | - | - |
-| Trie-Constrained Beam Search | 10 | 100% | - | - | - |
-| Trie-Constrained Beam Search | 20 | 100% | - | - | - |
-| Trie-Constrained Beam Search | 50 | 100% | - | - | - |
+| Decoding Strategy            | Beam Size | Valid Item Rate | Recall@10 | NDCG@10 | Latency (ms/query) |
+| :--------------------------- | :-------: | :-------------: | :-------: | :-----: | :----------------: |
+| Unconstrained Beam Search    |    20     |        -        |     -     |    -    |         -          |
+| Trie-Constrained Beam Search |    10     |      100%       |     -     |    -    |         -          |
+| Trie-Constrained Beam Search |    20     |      100%       |     -     |    -    |         -          |
+| Trie-Constrained Beam Search |    50     |      100%       |     -     |    -    |         -          |
 
 ---
 

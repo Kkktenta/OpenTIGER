@@ -61,12 +61,12 @@ class SeqEvalDataset(Dataset):
         uid = self.user_ids[index]
         if self.mode == "val":
             hist = self.train_sequences[uid]
-            target = self.val_targets[uid]
+            target_ids = self.val_targets[uid]
         else:
             hist = self.train_sequences[uid] + [self.val_targets[uid]]
-            target = self.test_targets[uid]
+            target_ids = self.test_targets[uid]
 
         input_ids = left_pad(hist, self.max_len)
         return torch.tensor(input_ids, dtype=torch.long), torch.tensor(
-            target, dtype=torch.long
+            target_ids, dtype=torch.long
         )

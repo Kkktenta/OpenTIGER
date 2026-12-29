@@ -16,7 +16,7 @@ def scores_to_topk(
         scores (torch.Tensor): 原始分数[B,N_items+1]
         max_k (int, optional): 最多多少个商品. Defaults to 10.
         histories (Tensor | None, optional): 用户购买的商品序列. Defaults to None.
-        filter_history (bool, optional): 是否允许用户对商品进行复购 TIGER员论文允许复购. Defaults to False.
+        filter_history (bool, optional): 是否允许用户对商品进行复购 TIGER原论文允许复购. Defaults to False.
 
     Returns:
         Tensor: 模型给出的topk个最高可能性购买的商品indices
