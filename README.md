@@ -33,7 +33,7 @@ flowchart LR
 
 ## 项目路线图（6-Stage Roadmap）
 
-> 详细执行文档：[Week 1 任务清单（Stage 1 & Stage 2）](docs/week1_plan.md)
+> 详细执行文档：[Week 1 任务清单（Stage 1 & Stage 2）](docs/week1_plan.md) ｜ [Week 2 任务清单（Stage 3：RQ-VAE）](docs/week2_plan.md)
 
 - [x] **Stage 1：数据预处理 + BGE 文本语义向量抽取**
   - Amazon Reviews 5-core (`Beauty` / `Sports`) 严格 Leave-One-Out 切分（`max_len = 20`）
