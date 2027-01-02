@@ -1,0 +1,25 @@
+modelname: rqvae
+data_dir: data/processed/beauty
+ckpt_path: checkpoints
+results_dir: results
+
+num_embed: 256
+embed_dim: 32
+num_quantizers: 3
+beta: 0.25
+dropout: 0.0
+quant_mode: "ema"
+ema_decay: 0.99
+ema_eps: 1.0e-5
+ema_dead_threshold: 0.1
+sinkhorn_eps: 0.05
+sinkhorn_iters: 3
+
+use_kmeans_init: true
+
+batch_size: 256
+lr: 0.001
+weight_decay: 0.0001
+epochs: 300
+seed: 42
+wandb_project: OpenTIGER

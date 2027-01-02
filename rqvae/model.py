@@ -45,7 +45,8 @@ class VectorQuantizer(nn.Module):
     def init_codebook_with_kmeans(self, r: torch.Tensor) -> None:
         kmeans = KMeans(n_clusters=self.num_embed, random_state=42, n_init="auto")
         # K-Means 只负责“把点分堆再求每堆的中心”，永远不会改变向量的维度！
-        # 这里传入的r是[12101,32],所以K-Means会把12101个32维向量分成256堆，然后求每堆的中心点，得到256个32维向量作为码本！
+        # 这里传入的r是[12101,32],所以K-Means会把12101个32维向量分成256堆，
+        # 然后求每堆的中心点，得到256个32维向量作为码本！
         kmeans.fit(r.detach().cpu().numpy())
         centers = torch.from_numpy(kmeans.cluster_centers_).to(r.device)
         self.codebook.weight.data.copy_(centers)
@@ -78,7 +79,8 @@ class VectorQuantizer(nn.Module):
             self.ema_embed_sum[dead_indices] = reset_vec
 
         # 做Laplace smoothing，避免出现除零的情况
-        # 万一以后做消融实验把 dead_threshold 设为 0.0（想关掉死码复活、单独测纯 EMA 效果），如果没有 Laplace 平滑，一旦有码字衰减成 0，就会直接 0 / 0 = NaN 炸训练；
+        # 万一以后做消融实验把 dead_threshold 设为 0.0（想关掉死码复活、单独测纯 EMA 效果），
+        # 如果没有 Laplace 平滑，一旦有码字衰减成 0，就会直接 0 / 0 = NaN 炸训练；
         n = self.ema_cluster_size.sum()
         smoothed_size = (
             (self.ema_cluster_size + self.ema_eps)
@@ -274,7 +276,13 @@ class RQVAE(nn.Module):
         z = self.Encoder(x)
         z_q, codes, vq_loss = self.residual_quantizer(z)
         x_hat = self.Decoder(z_q)
-        recon_loss = F.mse_loss(x_hat, x)
+        # 这里由于我们的x是经过L2归一化后的768维度向量 每个维度的方差很小
+        # 如果我们使用MSE loss来计算重建误差，可能会导致重建误差非常小，
+        # 从而使得VQ loss在总损失中占比过大，导致模型发现一条作弊捷径：
+        # 只要把所有 12,101 个商品全部映射到同一个常数点，vq_loss 瞬间归零，
+        # 而recon_loss 才多付出 0.0005的代价，这会严重影响模型的训练效果。
+        # recon_loss = F.mse_loss(x_hat, x)
+        recon_loss = (x_hat - x).pow(2).sum(dim=-1).mean()
         total_loss = recon_loss + vq_loss
         return x_hat, recon_loss, vq_loss, total_loss, codes
 

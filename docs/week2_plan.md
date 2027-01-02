@@ -8,8 +8,8 @@
 
 ## 一、本周核心里程碑（Deliverables）
 
-- [ ] **M1（RQ-VAE 核心架构与单测）**：实现 `rqvae/model.py`（Encoder MLP、3 级 Residual Vector Quantizer、Decoder MLP、Straight-Through Estimator、Commitment Loss），通过 `test/test_rqvae.py` 单元测试。
-- [ ] **M2（攻克防码本坍塌）**：实现 **K-Means 残差逐级初始化** + **EMA 更新 / Sinkhorn-Knopp 均匀分配**，在 W&B 实时监控每级码本利用率（目标 **L1 / L2 / L3 均 > 90%**）。
+- [x] **M1（RQ-VAE 核心架构与单测）**：实现 `rqvae/model.py`（Encoder MLP、3 级 Residual Vector Quantizer、Decoder MLP、Straight-Through Estimator、Commitment Loss），通过 `test/test_rqvae.py` 单元测试。
+- [x] **M2（攻克防码本坍塌）**：实现 **K-Means 残差逐级初始化** + **EMA 更新 / Sinkhorn-Knopp 均匀分配**，在 W&B 实时监控每级码本利用率（目标 **L1 / L2 / L3 均 > 90%**）。
 - [ ] **M3（RQ-VAE 消融实验）**：对比 `Vanilla` vs `+ K-Means` vs `+ K-Means + EMA / Sinkhorn` 三组变体，记录利用率、3-tuple 碰撞率与重构 MSE（为 README 表 3 奠基）。
 - [ ] **M4（全局唯一 Semantic ID + 语义可视化）**：实现 `rqvae/generate_codes.py` 完成第 4 位冲突消歧，产出 `semantic_ids.json`（100% 唯一），并打印共享前缀 `(c1, c2)` 商品样例验证语义层次质量。
 
@@ -66,17 +66,17 @@
 ### Day 9：攻克面试硬难点 1 —— 防码本坍塌（K-Means 初始化 + EMA / Sinkhorn）
 **目标**：在 `rqvae/model.py` 中以可开关参数的形式集成防坍塌核心策略，为 Stage 6 消融实验做好准备。
 
-- [ ] **K-Means 逐级残差初始化（`init_codebook_with_kmeans(z)`）**：
+- [x] **K-Means 逐级残差初始化（`init_codebook_with_kmeans(z)`）**：
   - 在第 1 个 Epoch 的首 Batch（或全库 12,101 向量过一次 Encoder 得到的 $z$）上：
     - 第 0 级：对 $r_0 = z$ 跑 `sklearn.cluster.KMeans(n_clusters=256)`，把聚类中心直接赋给码本 $E_0$，算出残差 $r_1 = r_0 - q_0$；
     - 第 1 级：对 $r_1$ 跑 K-Means 初始化 $E_1$，算出 $r_2 = r_1 - q_1$；
     - 第 2 级：对 $r_2$ 跑 K-Means 初始化 $E_2$。
-- [ ] **EMA 码本更新（`quant_mode="ema"`, `decay=0.99`）+ 死码复活（Dead Code Reset）**：
+- [x] **EMA 码本更新（`quant_mode="ema"`, `decay=0.99`）+ 死码复活（Dead Code Reset）**：
   - 用滑动平均统计每个码字的命中次数 `cluster_size` 与向量和 `embed_sum`，平滑更新码本中心；
   - 对长期未被命中的死码字（如使用次数 `< 1.0`），用当前 Batch 中随机样本重置，彻底杜绝码本僵死。
-- [ ] **Sinkhorn-Knopp 均匀分配（`quant_mode="sinkhorn"`, 可选对比）**：
+- [x] **Sinkhorn-Knopp 均匀分配（`quant_mode="sinkhorn"`, 可选对比）**：
   - 在计算距离矩阵后，对 `-dist / eps` 做 3 步 Sinkhorn 行列交替归一化（双随机矩阵），强制每个 Batch 均匀覆盖码本，防止“马太效应”坍塌。
-- [ ] 在 `test/test_rqvae.py` 补测 K-Means 初始化与 EMA / Sinkhorn 前向无报错、无 NaN。
+- [x] 在 `test/test_rqvae.py` 补测 K-Means 初始化与 EMA / Sinkhorn 前向无报错、无 NaN。
 
 **验收标准**：三种模式（`vanilla` / `ema` / `sinkhorn`）及 `use_kmeans_init: true/false` 均可按 YAML 配置自由切换且单测全绿。
 
@@ -85,8 +85,8 @@
 ### Day 10：搭建 RQ-VAE 训练引擎（`rqvae/train_rqvae.py` + `configs/rqvae.yaml`）
 **目标**：沿用 Week 1 的「YAML 配置 + W&B + `rich`」工程体系，跑通 RQ-VAE 训练与核心健康指标监控。
 
-- [ ] 准备 `configs/rqvae.yaml`（`num_levels=3, codebook_size=256, embed_dim=32, beta=0.25, batch_size=256, lr=1e-3, epochs=300~500`）。
-- [ ] 编写 `rqvae/train_rqvae.py`：
+- [x] 准备 `configs/rqvae.yaml`（`num_quantizers=3, num_embed=256, embed_dim=32, beta=0.25, batch_size=256, lr=1e-3, epochs=300~500`）。
+- [x] 编写 `rqvae/train_rqvae.py`：
   - **关键防坑**：加载 `item_text_emb.npy` 后取 **`emb[1:]`**（`[12101, 768]`），**绝对不要把第 0 行全 0 的 PAD 向量喂进 RQ-VAE！**
   - 每隔若干 Epoch（如每 10 轮）对全库 12,101 个商品做一次无梯度推理，计算并向 W&B 上报 5 个核心健康指标：
     1. `train/recon_loss`、`train/vq_loss`、`train/total_loss`
